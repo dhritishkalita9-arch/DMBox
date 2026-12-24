@@ -80,7 +80,12 @@ Instagram plays its sound a split second before DMBox can cancel its notificatio
 
 ## Download / Install
 
-No prebuilt release APK is published yet — build from source below. Future signed APKs will be published on the [Releases](https://github.com/dhritishkalita9-arch/DMBox/releases) page.
+Grab the signed R8-shrunk APK directly from the [Releases](https://github.com/dhritishkalita9-arch/DMBox/releases/tag/v1.0.0) page:
+
+- **[DMBox-v1.0.0-release.apk](https://github.com/dhritishkalita9-arch/DMBox/releases/download/v1.0.0/DMBox-v1.0.0-release.apk)** (`1.40 MB`, Android 8.0+ / API 26–35, package `com.dmonly.app`)
+- **SHA-256:** `486762f414a4799e8fd813691f14dd99da8ce6295ea3cb7e0c2316f6eb04aaca`
+
+To check for future releases inside the app, enter `dhritishkalita9-arch/DMBox` in **Rules → Updates** and tap **Save**.
 
 ## Build From Source
 
@@ -119,7 +124,7 @@ On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 ## Roadmap & Known Limitations
 
 - Notification rules currently match **English** Instagram notification phrasing.
-- No prebuilt signed GitHub Release APK is uploaded yet; the in-app updater has unit tests (`AppUpdaterTest`) but has not yet been tested against a live published release.
+- The in-app updater has unit tests (`AppUpdaterTest`) and live GitHub Release metadata (`v1.0.0` with native `sha256` digest), though end-to-end upgrade from `v1.0.0` to `v1.0.1` will be verified on the next release.
 - The internal Android `applicationId` remains `com.dmonly.app` (`.debug` suffix on debug/localRelease builds) for seamless upgrade compatibility.
 - Multi-language rule packs and a Quick Reply notification-shade screenshot are planned.
 
