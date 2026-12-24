@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  DMBox is a 100% offline Android notification firewall for Instagram that alerts you only for real direct messages—texts, photos, videos, voice notes, mentions, calls, and VIPs—while silently quarantining reels and dropping social noise.
+  DMBox is a lightweight, local-first Android notification firewall for Instagram that alerts you only for real direct messages—texts, photos, videos, voice notes, mentions, calls, and VIPs—while silently quarantining reels and dropping social noise.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Android-8.0%2B-B9F638?style=flat-square&labelColor=0E1117" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Kotlin-2.0.21-7A5CFF?style=flat-square" alt="Kotlin 2.0.21" />
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-FF4A73?style=flat-square" alt="Jetpack Compose" />
-  <img src="https://img.shields.io/badge/privacy-100%25%20offline-0E1117?style=flat-square" alt="100% Offline" />
+  <img src="https://img.shields.io/badge/filtering-100%25%20local-0E1117?style=flat-square" alt="100% Local Filtering" />
   <img src="https://img.shields.io/badge/license-MIT-FFC130?style=flat-square&labelColor=0E1117" alt="MIT License" />
 </p>
 
@@ -31,8 +31,6 @@ Real captures from a **moto g54 5G** (Android 15, 120 Hz) using DMBox's built-in
   <img src="assets/screenshots/quarantine.png" width="205" alt="DMBox Inbox showing a silently quarantined reel grouped by sender" />
   <img src="assets/screenshots/onboarding.png" width="205" alt="DMBox Setup Wizard step 3 showing Instagram Silent channel guidance" />
 </p>
-
-*(Note: `dashboard.png` was captured just before removing the optional updater's `INTERNET` permission; current `v1.0.0` builds display `100% offline • no internet`.)*
 
 ## How It Works
 
@@ -49,14 +47,14 @@ DMBox intercepts notifications from `com.instagram.android` locally via Android'
 
 ### Privacy & Permissions
 
-DMBox declares **zero `INTERNET`, zero `ACCESS_NETWORK_STATE`, and zero `REQUEST_INSTALL_PACKAGES` permissions** — verified directly in `AndroidManifest.xml` and `aapt2 dump permissions` on the release APK. It literally cannot send your notifications, OTPs, or messages anywhere.
+All notification parsing, rule matching, deduplication, and quarantine history happen **strictly on-device**. DMBox never logs into Instagram, never talks to Meta servers, and includes zero analytics, crash-reporting, or ad SDKs.
 
 | Permission | Why it is declared |
 | --- | --- |
 | `POST_NOTIFICATIONS` | Re-posts filtered real DMs on Android 13+ |
 | `VIBRATE` | Short `9–22 ms` direct-motor haptic fallback (`USAGE_HARDWARE_FEEDBACK`) when Android's global Touch Feedback setting is OFF; controlled by the in-app **Haptics** toggle |
-
-Checking for new releases in **Rules → Updates** simply opens `https://github.com/dhritishkalita9-arch/DMBox/releases/latest` in your browser.
+| `INTERNET` | Used **only** when you manually tap **Check updates** or **Download & install** in **Rules → Updates** to fetch GitHub Releases (HTTPS host-allowlisted, zero background polling, `usesCleartextTraffic="false"`) |
+| `REQUEST_INSTALL_PACKAGES` | Launches Android's package installer for downloaded DMBox GitHub release APKs |
 
 ## Features
 
@@ -68,27 +66,29 @@ Checking for new releases in **Rules → Updates** simply opens `https://github.
 - **Live Instagram loudness detection** — Reads `NotificationListenerService.RankingMap` channel importance so the Home screen flags **`IG loud!`** if Instagram's DM channel is still ringing.
 - **Built-in local simulator** — **Reel**, **DM**, and **Burst** buttons let you test the live filter pipeline without a second phone.
 - **Tactile Neo-Brutalist UI & Space Mono** — Ceramic White & OLED Dark themes, bundled offline **Space Mono** font (SIL OFL 1.1), spring switches, rolling tabular counters, reduced-motion support, and transparent `0 ms` launch theme (no splash icon delay).
-- **Low battery & tiny footprint** — Event-driven listener (zero polling, fast-rejects non-Instagram apps before touching extras), batched single-transaction SQLite burst writes, hourly prune throttling, zero infinite UI animations, and R8 Full Mode shrinking (**`1.39 MB`** signed release APK; measured `372 ms` steady-state cold start on moto g54 5G).
+- **Low battery & tiny footprint** — Event-driven listener (zero polling, fast-rejects non-Instagram apps before touching extras), batched single-transaction SQLite burst writes, hourly prune throttling, zero infinite UI animations, and R8 Full Mode shrinking (**`1.40 MB`** signed release APK; measured `372 ms` steady-state cold start on moto g54 5G).
+- **In-app GitHub Releases updater** — Pre-filled with `dhritishkalita9-arch/DMBox` in **Rules → Updates** (editable), HTTPS-only GitHub host allowlisting across redirects, GitHub `sha256` digest verification, and package-name archive validation before install.
 
 ## Download / Install
 
-Grab the signed, **zero-internet** R8-shrunk APK directly from [Releases](https://github.com/dhritishkalita9-arch/DMBox/releases/tag/v1.0.0):
+Grab the signed, R8-shrunk APK directly from [Releases](https://github.com/dhritishkalita9-arch/DMBox/releases/tag/v1.0.0):
 
-- **[DMBox-v1.0.0-release.apk](https://github.com/dhritishkalita9-arch/DMBox/releases/download/v1.0.0/DMBox-v1.0.0-release.apk)** (`1.39 MB` / `1,455,116` bytes, Android 8.0+ / API 26–35, package `com.dmonly.app`)
-- **APK SHA-256:** `8d26b63bc356b62d7220fe6b864629288f7e092966049117e403e6c075cb129f`
+- **[DMBox-v1.0.0-release.apk](https://github.com/dhritishkalita9-arch/DMBox/releases/download/v1.0.0/DMBox-v1.0.0-release.apk)** (`1.40 MB` / `1,471,556` bytes, Android 8.0+ / API 26–35, package `com.dmonly.app`)
+- **APK SHA-256:** `ed6de2c037492bf69436aa5beb992aa1f346d47c4c35c875ab9a6425da8f365c`
 - **Signing Cert SHA-256:** `4369f67499086064129c7372606296e8c4b0f2907cd29e7c6055426f74e7e40f`
 
 ### Google Play Protect Warning & Install Help
 
-Because DMBox uses Android's `NotificationListenerService` (which Google Play Protect classifies as sensitive data access) and is distributed outside the Play Store, **browser / Downloads sideloads** may show *"App blocked to protect your device"* — especially in regions with **Enhanced Fraud Protection** (such as India). DMBox declares **zero `INTERNET` permission** and cannot send data off your phone.
+Because DMBox uses Android's `NotificationListenerService` (which Google Play Protect classifies as sensitive data access) and is distributed outside Google Play, **browser / Downloads sideloads** may show *"App blocked to protect your device"* — especially in regions with **Enhanced Fraud Protection** (such as India). All notification filtering stays strictly on-device, and the source code is completely auditable above.
 
 - **Option 1 — Install via USB / ADB (cleanest, no warning):**
   ```bash
   adb install DMBox-v1.0.0-release.apk
   ```
-- **Option 2 — Direct install on phone:**
+- **Option 2 — Verify & install directly on your phone:**
+  - Verify the APK's SHA-256 matches `ed6de2c037492bf69436aa5beb992aa1f346d47c4c35c875ab9a6425da8f365c` (`sha256sum DMBox-v1.0.0-release.apk` or `Get-FileHash` on Windows).
   - Outside Enhanced Fraud Protection regions, tap **More details → Install anyway**.
-  - In India / pilot regions where no "Install anyway" button is shown, verify the APK's SHA-256 matches above, temporarily pause **Play Store → Profile → Play Protect → Settings → Scan apps with Play Protect**, install the APK, and **turn Play Protect right back ON**.
+  - In India / pilot regions where no "Install anyway" button is shown, temporarily pause **Play Store → Profile → Play Protect → Settings → Scan apps with Play Protect**, install the APK, and **turn Play Protect right back ON**.
 
 ## First-Time Setup (Fixing the "Phantom Buzz")
 
@@ -107,7 +107,7 @@ Instagram plays its sound a split second before DMBox can cancel its notificatio
 git clone https://github.com/dhritishkalita9-arch/DMBox.git
 cd DMBox
 
-# Run JVM unit tests (28 tests)
+# Run JVM unit tests (30 tests)
 ./gradlew testDebugUnitTest
 
 # Build debug APK
@@ -125,23 +125,24 @@ On Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`.
 ## Tech Stack & Architecture
 
 - **Language & UI:** Kotlin `2.0.21`, Jetpack Compose (`compose-bom:2024.12.01` — `runtime`, `ui`, `foundation`, `animation`; no Material3 or `material-icons-extended`), bundled **Space Mono** TTFs, custom Compose `ImageVector`s.
-- **Android APIs:** `NotificationListenerService`, `NotificationCompat.MessagingStyle`, `RemoteInput`, `SQLiteOpenHelper` + Kotlin `StateFlow`, `SharedPreferences`, `VibratorManager` / `HapticFeedbackConstants`.
+- **Android APIs:** `NotificationListenerService`, `NotificationCompat.MessagingStyle`, `RemoteInput`, `SQLiteOpenHelper` + Kotlin `StateFlow`, `SharedPreferences`, `FileProvider`, `VibratorManager` / `HapticFeedbackConstants`, `HttpURLConnection`, `org.json`.
 - **DI & Optimization:** Manual `AppContainer` constructor DI (lazy singletons), R8 Full Mode (`isMinifyEnabled`, `isShrinkResources`, `isCrunchPngs`, `proguard-android-optimize.txt`, `Log` stripping, `resourceConfigurations += "en"`).
 - **Packages (`app/src/main/java/com/dmonly/app/`):**
   - `data/` — Models, `DmOnlyDatabaseHelper`, `QuarantineRepository`, `RulesPreferences`
-  - `engine/` — `FilterEngine`, `MessageExtractor`, `NotificationDeduplicator`, `DebugNotificationSimulator`, `AppUpdater` (browser link helper)
+  - `engine/` — `FilterEngine`, `MessageExtractor`, `NotificationDeduplicator`, `DebugNotificationSimulator`, `AppUpdater`
   - `service/` — `IgNotificationListener`, `AlertDispatcher`, `SystemHealthChecker`
   - `ui/` — `theme/`, `components/` (`NeoBrutalistComponents`, `BottomDock`, `SwipeableDigestCard`, `HapticController`, `UpdateCard`), `screens/` (`DashboardScreen`, `RulesScreen`, `DigestScreen`, `OnboardingScreen`)
 
 ## Roadmap & Known Limitations
 
 - Notification rules currently match **English** Instagram notification phrasing.
+- The in-app updater has unit tests (`AppUpdaterTest`) and live GitHub Release metadata (`v1.0.0` with native `sha256` digest), though end-to-end upgrade from `v1.0.0` to `v1.0.1` will be verified on the next release.
 - The internal Android `applicationId` remains `com.dmonly.app` (`.debug` suffix on debug/localRelease builds) for seamless upgrade compatibility.
-- Multi-language rule packs, a Quick Reply notification-shade screenshot, and Google Play / F-Droid / Play Protect appeal verification are planned.
+- Multi-language rule packs, a Quick Reply notification-shade screenshot, and Play Protect appeal / Play Store distribution are planned.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep changes lightweight, preserve zero `INTERNET` permission, run `./gradlew testDebugUnitTest assembleDebug` before submitting, and avoid adding heavy dependencies or analytics/tracking SDKs.
+Issues and pull requests are welcome. Please keep changes lightweight, run `./gradlew testDebugUnitTest assembleDebug` before submitting, and avoid adding heavy dependencies or analytics/tracking SDKs.
 
 ## Credits & License
 

@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,16 +33,25 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dmonly.app.data.ThemeMode
 import com.dmonly.app.engine.AppUpdater
+import com.dmonly.app.engine.DownloadResult
+import com.dmonly.app.engine.GitHubRelease
+import com.dmonly.app.engine.InstallLaunchResult
 import com.dmonly.app.engine.TestScenario
+import com.dmonly.app.engine.UpdateCheckResult
 import com.dmonly.app.service.SystemHealthChecker
 import com.dmonly.app.ui.components.BottomDock
 import com.dmonly.app.ui.components.DmOnlyTab
+import com.dmonly.app.ui.components.UpdateUiState
 import com.dmonly.app.ui.components.rememberHapticController
 import com.dmonly.app.ui.screens.DashboardScreen
 import com.dmonly.app.ui.screens.DigestScreen
 import com.dmonly.app.ui.screens.OnboardingScreen
 import com.dmonly.app.ui.screens.RulesScreen
 import com.dmonly.app.ui.theme.DmOnlyTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +114,7 @@ private fun DmBoxRoot(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = rememberHapticController()
+    val scope = rememberCoroutineScope()
 
     val currentVersion = remember(context) { AppUpdater.getCurrentVersionName(context) }
 
@@ -124,7 +135,7 @@ private fun DmBoxRoot(
     var testFeedback by remember { mutableStateOf<String?>(null) }
     var testShowInboxLink by remember { mutableStateOf(false) }
     var actionFeedback by remember { mutableStateOf<String?>(null) }
-    var updateFeedback by remember { mutableStateOf<String?>(null) }
+    var updateUiState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
 
     var healthState by remember {
         mutableStateOf(
@@ -164,6 +175,12 @@ private fun DmBoxRoot(
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshHealth(celebrateIfNewlyReady = true)
                 container.quarantineRepository.refreshAsync()
+                // Flip NeedsInstallPermission -> ReadyToInstall automatically on return from Settings.
+                val pending = updateUiState
+                if (pending is UpdateUiState.NeedsInstallPermission && AppUpdater.canInstallPackages(context)) {
+                    haptics.confirm()
+                    updateUiState = UpdateUiState.ReadyToInstall(pending.release, pending.apkFile)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -208,18 +225,87 @@ private fun DmBoxRoot(
             false
         } else {
             container.rulesPreferences.setGithubRepo(normalized)
-            updateFeedback = null
             true
         }
     }
 
-    val openReleases: (String) -> Unit = { raw ->
-        val opened = AppUpdater.openReleasesPage(context, raw)
-        if (opened) {
-            updateFeedback = null
-        } else {
+    val checkUpdates: (String) -> Unit = { raw ->
+        val normalized = AppUpdater.normalizeRepoSlug(raw)
+        if (normalized == null) {
+            updateUiState = UpdateUiState.Error("Enter a valid GitHub repo like owner/DMbox.")
             haptics.reject()
-            updateFeedback = "Could not open GitHub Releases in browser."
+        } else {
+            updateUiState = UpdateUiState.Checking
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    AppUpdater.checkForUpdate(normalized, currentVersion)
+                }
+                when (result) {
+                    is UpdateCheckResult.UpToDate -> {
+                        haptics.confirm()
+                        updateUiState = UpdateUiState.UpToDate(result.currentVersion)
+                    }
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        haptics.confirm()
+                        updateUiState = UpdateUiState.Available(result.release)
+                    }
+                    is UpdateCheckResult.NoApkAsset -> {
+                        haptics.tick()
+                        updateUiState = UpdateUiState.NoApkAsset(result.release)
+                    }
+                    is UpdateCheckResult.Error -> {
+                        haptics.reject()
+                        updateUiState = UpdateUiState.Error(result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    val launchInstall: (GitHubRelease, File) -> Unit = { release, file ->
+        when (val launch = AppUpdater.launchApkInstaller(context, file)) {
+            InstallLaunchResult.Launched -> {
+                haptics.confirm()
+                updateUiState = UpdateUiState.ReadyToInstall(release, file)
+            }
+            InstallLaunchResult.NeedsInstallPermission -> {
+                haptics.tick()
+                updateUiState = UpdateUiState.NeedsInstallPermission(release, file)
+            }
+            is InstallLaunchResult.Error -> {
+                haptics.reject()
+                updateUiState = UpdateUiState.Error(launch.message)
+            }
+        }
+    }
+
+    val downloadUpdate: (GitHubRelease) -> Unit = { release ->
+        val asset = release.apkAsset
+        if (asset == null) {
+            updateUiState = UpdateUiState.NoApkAsset(release)
+        } else {
+            updateUiState = UpdateUiState.Downloading(release, 0)
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    AppUpdater.downloadApk(
+                        context = context,
+                        asset = asset,
+                        currentVersion = currentVersion,
+                        onProgress = { pct ->
+                            scope.launch(Dispatchers.Main) {
+                                updateUiState = UpdateUiState.Downloading(release, pct)
+                            }
+                        }
+                    )
+                }
+                when (result) {
+                    is DownloadResult.Success -> launchInstall(release, result.apkFile)
+                    is DownloadResult.Error -> {
+                        haptics.reject()
+                        updateUiState = UpdateUiState.Error(result.message)
+                    }
+                }
+            }
         }
     }
 
@@ -296,11 +382,15 @@ private fun DmBoxRoot(
                         hapticsEnabled = hapticsEnabled,
                         currentVersion = currentVersion,
                         githubRepo = githubRepo,
-                        updateFeedback = updateFeedback,
+                        updateUiState = updateUiState,
                         onApplyPreset = { container.rulesPreferences.applyPreset(it) },
                         onToggleHaptics = { container.rulesPreferences.setHapticsEnabled(it) },
                         onSaveGithubRepo = saveGithubRepo,
-                        onOpenReleases = openReleases,
+                        onCheckUpdates = checkUpdates,
+                        onDownloadUpdate = downloadUpdate,
+                        onInstallUpdate = launchInstall,
+                        onOpenInstallPermission = { AppUpdater.openInstallUnknownAppsSettings(context) },
+                        onOpenReleasePage = { url -> AppUpdater.openReleasePage(context, url) },
                         onUpdateRules = { transform -> container.rulesPreferences.updateRules(transform) },
                         onAddVip = { container.rulesPreferences.addVip(it) },
                         onRemoveVip = { container.rulesPreferences.removeVip(it) },
@@ -332,7 +422,6 @@ private fun DmBoxRoot(
                 quarantineCount = quarantineItems.size,
                 onSelectTab = {
                     actionFeedback = null
-                    updateFeedback = null
                     selectedTab = it
                 }
             )

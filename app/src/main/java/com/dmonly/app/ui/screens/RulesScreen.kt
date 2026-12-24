@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.dmonly.app.data.FilterRules
 import com.dmonly.app.data.RulePreset
+import com.dmonly.app.engine.GitHubRelease
 import com.dmonly.app.ui.components.ChunkySwitch
 import com.dmonly.app.ui.components.NeoBadgePill
 import com.dmonly.app.ui.components.NeoCard
@@ -49,8 +50,10 @@ import com.dmonly.app.ui.components.NeoChip
 import com.dmonly.app.ui.components.NeoInputRow
 import com.dmonly.app.ui.components.StaggeredEntrance
 import com.dmonly.app.ui.components.UpdateCard
+import com.dmonly.app.ui.components.UpdateUiState
 import com.dmonly.app.ui.components.neoBrutalistClickable
 import com.dmonly.app.ui.components.rememberHapticController
+import java.io.File
 import com.dmonly.app.ui.theme.DmOnlyGeometry
 import com.dmonly.app.ui.theme.DmOnlyIcons
 import com.dmonly.app.ui.theme.DmOnlyMotion
@@ -64,11 +67,15 @@ fun RulesScreen(
     hapticsEnabled: Boolean,
     currentVersion: String,
     githubRepo: String,
-    updateFeedback: String?,
+    updateUiState: UpdateUiState,
     onApplyPreset: (RulePreset) -> Unit,
     onToggleHaptics: (Boolean) -> Unit,
     onSaveGithubRepo: (String) -> Boolean,
-    onOpenReleases: (String) -> Unit,
+    onCheckUpdates: (String) -> Unit,
+    onDownloadUpdate: (GitHubRelease) -> Unit,
+    onInstallUpdate: (GitHubRelease, File) -> Unit,
+    onOpenInstallPermission: () -> Unit,
+    onOpenReleasePage: (String) -> Unit,
     onUpdateRules: ((FilterRules) -> FilterRules) -> Unit,
     onAddVip: (String) -> Boolean,
     onRemoveVip: (String) -> Unit,
@@ -467,9 +474,13 @@ fun RulesScreen(
         UpdateCard(
             currentVersion = currentVersion,
             savedRepo = githubRepo,
-            feedbackMessage = updateFeedback,
+            uiState = updateUiState,
             onSaveRepo = onSaveGithubRepo,
-            onOpenReleases = onOpenReleases
+            onCheckUpdates = onCheckUpdates,
+            onDownloadUpdate = onDownloadUpdate,
+            onInstallUpdate = onInstallUpdate,
+            onOpenInstallPermission = onOpenInstallPermission,
+            onOpenReleasePage = onOpenReleasePage
         )
 
         Spacer(Modifier.height(6.dp))

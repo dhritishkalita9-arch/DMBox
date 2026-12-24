@@ -20,7 +20,7 @@ class RulesPreferences(context: Context) {
 
     private val _githubRepo = MutableStateFlow(
         prefs.getString(KEY_GITHUB_REPO, null)?.takeIf { it.isNotBlank() }
-            ?: com.dmonly.app.engine.AppUpdater.DEFAULT_REPO_SLUG
+            ?: "dhritishkalita9-arch/DMBox"
     )
     val githubRepo: StateFlow<String> = _githubRepo.asStateFlow()
 
