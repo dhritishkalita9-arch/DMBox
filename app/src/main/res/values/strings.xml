@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DMbox</string>
+    <string name="listener_service_label">DMbox Firewall</string>
+    <string name="priority_channel_name">Priority DMs</string>
+    <string name="priority_channel_desc">Real Instagram DMs, calls, mentions, voice notes, and VIP alerts.</string>
+</resources>
