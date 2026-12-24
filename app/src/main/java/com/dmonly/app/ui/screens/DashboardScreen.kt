@@ -138,7 +138,7 @@ fun DashboardScreen(
                                 style = DmOnlyTheme.typography.displayTitle.copy(color = colors.ink)
                             )
                             BasicText(
-                                text = "Local filter • manual updates",
+                                text = "100% offline • no internet",
                                 style = DmOnlyTheme.typography.monoTimestamp.copy(color = colors.inkSecondary)
                             )
                         }

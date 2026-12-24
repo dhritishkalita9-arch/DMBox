@@ -18,7 +18,10 @@ class RulesPreferences(context: Context) {
     private val _hapticsEnabled = MutableStateFlow(prefs.getBoolean(KEY_HAPTICS_ENABLED, true))
     val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled.asStateFlow()
 
-    private val _githubRepo = MutableStateFlow(prefs.getString(KEY_GITHUB_REPO, "").orEmpty())
+    private val _githubRepo = MutableStateFlow(
+        prefs.getString(KEY_GITHUB_REPO, null)?.takeIf { it.isNotBlank() }
+            ?: com.dmonly.app.engine.AppUpdater.DEFAULT_REPO_SLUG
+    )
     val githubRepo: StateFlow<String> = _githubRepo.asStateFlow()
 
     private val _onboardingComplete =
